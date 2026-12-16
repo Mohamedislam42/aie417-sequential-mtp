@@ -172,6 +172,10 @@ python main.py bonus          # writes results/bonus_inference/{bonus_inference.
 | **+ static KV cache + CUDA graph** | **6.65×** | **6.66×** | **6.77×** |
 | Self-speculative + CUDA-graph verifier | — | 4.38× | 4.10× |
 
+- **Memory:** negligible cost. In a short check on Improved MTP, peak GPU memory was 581 MB without a cache and 600 MB
+  with the static cache + graph, against 561 MB of fp32 weights. `python main.py bonus` now reports peak memory per method.
+- **Trade-offs:** the maximum sequence length is fixed in advance, there is a one-time capture cost, and shapes must
+  be fixed, so the growing-length drafter cannot be captured.
 - **Same output:** every method produced exactly the baseline's greedy tokens. Unit tests in `tests/test_kv_cache.py` check this too.
 - **Stacking with MTP is slower than graph-greedy alone:** once launch overhead is gone, the eager draft heads become the bottleneck. Capturing the drafter in a graph is the next step (see the paper, Section "Bonus").
 
@@ -193,7 +197,12 @@ python main.py bonus          # writes results/bonus_inference/{bonus_inference.
   DeepSeek-V3 technical report (2024); draft-and-verify decoding follows Stern et al. (2018), Leviathan et al. (2023)
   and Medusa (Cai et al., 2024). No code was copied from those projects.
 - **Reused libraries:** PyTorch; Hugging Face `transformers` (`LlamaForCausalLM`, `LlamaDecoderLayer`,
-  `LlamaRMSNorm`, `AutoTokenizer`, cosine scheduler) and `datasets`; pretrained `HuggingFaceTB/SmolLM2-135M`.
+  `LlamaRMSNorm`, `AutoTokenizer`, cosine scheduler, `DynamicCache`/`StaticCache` for the bonus) and `datasets`;
+  PyTorch `torch.cuda.CUDAGraph` for the bonus; pretrained `HuggingFaceTB/SmolLM2-135M`.
+- **Bonus (original code using library primitives):** `kv_greedy_decode`, `kv_self_speculative_decode`,
+  `CudaGraphTrunk`, `graph_greedy_decode`, `graph_self_speculative_decode` and their benchmark were written for this
+  project. The CUDA-graph decoding pattern (static cache + one captured decode step) is a standard technique used by
+  inference frameworks; no external code was copied.
 - **AI-assisted development:** AI coding assistants were used to help structure, implement, debug and test the
   code and to draft documentation. All experiments were executed on the hardware listed above and every
   reported number is produced by the scripts in this repository.

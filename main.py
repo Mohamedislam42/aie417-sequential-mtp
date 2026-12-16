@@ -917,27 +917,53 @@ def benchmark_inference_optimizations(
     measured against that baseline. Timing is repeated `reps` times (methods interleaved per prompt)
     and reported as mean and std.
     """
+    import gc
+
     model.eval()
     is_mtp = isinstance(model, StandardMTPModel)
     max_len = prompts.size(1) + max_new_tokens + 8
     use_graph = device.type == "cuda"
 
-    methods: Dict[str, Any] = {
-        "greedy": lambda p: greedy_decode(model, p, max_new_tokens) + (None,),
-        "greedy_kv": lambda p: kv_greedy_decode(model, p, max_new_tokens) + (None,),
-    }
-    runners: List[CudaGraphTrunk] = []
-    if use_graph:
-        g1 = CudaGraphTrunk(model, step_len=1, max_len=max_len)
-        runners.append(g1)
-        methods["greedy_graph"] = lambda p: graph_greedy_decode(g1, p, max_new_tokens) + (None,)
+    names = ["greedy", "greedy_kv"] + (["greedy_graph"] if use_graph else [])
     if is_mtp:
-        methods["spec"] = lambda p: self_speculative_decode(model, p, max_new_tokens)
-        methods["spec_kv"] = lambda p: kv_self_speculative_decode(model, p, max_new_tokens)
-        if use_graph:
-            gk = CudaGraphTrunk(model, step_len=model.num_heads, max_len=max_len)
-            runners.append(gk)
-            methods["spec_graph"] = lambda p: graph_self_speculative_decode(gk, p, max_new_tokens)
+        names += ["spec", "spec_kv"] + (["spec_graph"] if use_graph else [])
+
+    def make(name: str):
+        """Build one decoding method (graph methods allocate their static cache and graph here)."""
+        if name == "greedy":
+            return lambda p: greedy_decode(model, p, max_new_tokens) + (None,)
+        if name == "greedy_kv":
+            return lambda p: kv_greedy_decode(model, p, max_new_tokens) + (None,)
+        if name == "greedy_graph":
+            g1 = CudaGraphTrunk(model, step_len=1, max_len=max_len)
+            return lambda p: graph_greedy_decode(g1, p, max_new_tokens) + (None,)
+        if name == "spec":
+            return lambda p: self_speculative_decode(model, p, max_new_tokens)
+        if name == "spec_kv":
+            return lambda p: kv_self_speculative_decode(model, p, max_new_tokens)
+        gk = CudaGraphTrunk(model, step_len=model.num_heads, max_len=max_len)
+        return lambda p: graph_self_speculative_decode(gk, p, max_new_tokens)
+
+    # Memory: each method measured in isolation (its own cache/graph built fresh) on the first prompt.
+    memory: Dict[str, Dict[str, float]] = {}
+    if device.type == "cuda":
+        p0 = prompts[:1].to(device)
+        for name in names:
+            gc.collect()
+            torch.cuda.empty_cache()
+            _sync(device)
+            start = torch.cuda.memory_allocated(device)
+            torch.cuda.reset_peak_memory_stats(device)
+            fn = make(name)
+            fn(p0)
+            _sync(device)
+            peak = torch.cuda.max_memory_allocated(device)
+            memory[name] = {"peak_mb": round(peak / 2**20, 1), "extra_over_weights_mb": round((peak - start) / 2**20, 1)}
+            del fn
+        gc.collect()
+        torch.cuda.empty_cache()
+
+    methods: Dict[str, Any] = {name: make(name) for name in names}
 
     warm = prompts[:1].to(device)
     for fn in methods.values():
@@ -981,10 +1007,13 @@ def benchmark_inference_optimizations(
             "kv_cache": {"greedy": "none", "spec": "none"}.get(name, "static" if name.endswith("graph") else "dynamic"),
             "cuda_graph": name.endswith("graph"),
         }
+        if name in memory:
+            row.update(memory[name])
         if accepted[name]:
             row["mean_accepted_per_step"] = round(sum(accepted[name]) / len(accepted[name]), 4)
         result["methods"][name] = row
-    del runners, methods
+    result["setting"]["model_weights_mb"] = round(sum(p.numel() * p.element_size() for p in model.parameters()) / 2**20, 1)
+    del methods
     if device.type == "cuda":
         torch.cuda.empty_cache()
     return result
@@ -1028,20 +1057,21 @@ def run_bonus_benchmark(cfg: PipelineConfig, models: Sequence[str], seed: int, o
     save_json(report, out / "bonus_inference.json")
 
     names = {"base_ntp": "Base NTP", "standard_mtp": "Standard MTP", "improved_mtp": "Improved MTP"}
-    md = ["# Bonus: KV-cache inference optimization", "",
+    md = ["# Bonus: static KV cache + CUDA-graph decoding (non-MTP inference optimization)", "",
           f"Seed-{seed} checkpoints, batch size 1, greedy. Mean ± std over {reps} timing repetitions. "
           "Speedup and token agreement are relative to the fp32 no-cache greedy baseline of the same model.", ""]
     for setting in [f"{a}x{b}" for a, b in settings]:
         a, b = setting.split("x")
         md += [f"## {a} prompts × {b} new tokens (64-token prompts)", "",
-               "| Model | Method | Tokens/s | ms / token | Speedup | Tokens/step | Same tokens as baseline |",
-               "|---|---|---:|---:|---:|---:|---:|"]
+               "| Model | Method | Tokens/s | ms / token | Speedup | Tokens/step | Peak mem (MB) | Extra over weights (MB) | Same tokens as baseline |",
+               "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
         for m, res in report["results"].items():
             for name, row in res[setting]["methods"].items():
                 md.append(
                     f"| {names.get(m, m)} | {BONUS_METHOD_NAMES[name]} | {_fmt(*row['tokens_per_sec'], digits=1)} | "
                     f"{_fmt(*row['ms_per_token'], digits=2)} | {_fmt(*row['speedup_vs_baseline'], digits=2)}× | "
-                    f"{row.get('mean_accepted_per_step', 1.0):.3f} | {100 * row['token_match_vs_baseline']:.2f}% |")
+                    f"{row.get('mean_accepted_per_step', 1.0):.3f} | {row.get('peak_mb', float('nan')):.0f} | "
+                    f"{row.get('extra_over_weights_mb', float('nan')):.0f} | {100 * row['token_match_vs_baseline']:.2f}% |")
         md.append("")
     (out / "bonus_inference.md").write_text("\n".join(md), encoding="utf-8")
 
