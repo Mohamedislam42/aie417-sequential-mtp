@@ -12,13 +12,31 @@
 
 \title{Sequential Causal Multi-Token Prediction Heads for Self-Speculative Decoding in a Compact Language Model: A Controlled Study}
 
-\author{\IEEEauthorblockN{AIE417 Project Team}
-\IEEEauthorblockA{Selected Topics in AI 1 (AIE417) --- Alamein International University}}
+\author{\IEEEauthorblockN{Mohamed Elshourbagy}
+\IEEEauthorblockA{Student ID: 22101341\\
+Selected Topics in AI 1 (AIE417)\\
+Alamein International University}
+\and
+\IEEEauthorblockN{Youssef Alhussaini}
+\IEEEauthorblockA{Student ID: 23101515\\
+Selected Topics in AI 1 (AIE417)\\
+Alamein International University}
+\and
+\IEEEauthorblockN{Yousef Abdelaziz}
+\IEEEauthorblockA{Student ID: 23101510\\
+Selected Topics in AI 1 (AIE417)\\
+Alamein International University}
+\and
+\IEEEauthorblockN{Abdallah Abdelmalik}
+\IEEEauthorblockA{Student ID: 21100833\\
+Selected Topics in AI 1 (AIE417)\\
+Alamein International University}
+}
 
 \maketitle
 
 \begin{abstract}
-Multi-token prediction (MTP) adds auxiliary heads that predict several future tokens. These heads can draft tokens for self-speculative decoding, but standard parallel heads ignore the tokens between the current position and their target. We replace the three parallel heads of a $k=4$ MTP model with sequential causal MTP modules that condition each depth on the previous depth's state and on the embedding of the token it follows. We compare Base NTP, Standard MTP and the Improved model, all fine-tuned from SmolLM2-135M on WikiText-2 under one identical budget with three seeds. The Improved model generates 1.542 tokens per verification step against 1.443 for Standard MTP (wall-clock $1.26\times$ vs $1.22\times$ over greedy decoding, with output identical to greedy). It also lowers main-head test perplexity from 23.84 to 21.27 (Base NTP: 21.00), at 1.4\% extra parameters and under 2\% extra training time. A parameter-matched $2\times2$ factorial ablation shows that the acceptance gain comes from token conditioning, whereas most of the perplexity gain over Standard MTP is due to the added input projection rather than to the method itself.
+Multi-token prediction (MTP) adds auxiliary heads that predict several future tokens. These heads can draft tokens for self-speculative decoding, but standard parallel heads ignore the tokens between the current position and their target. We replace the three parallel heads of a $k=4$ MTP model with sequential causal MTP modules that condition each depth on the previous depth's state and on the embedding of the token it follows. We compare Base NTP, Standard MTP and the Improved model, all fine-tuned from SmolLM2-135M on WikiText-2 under one identical budget with three seeds. The Improved model generates 1.542 tokens per verification step against 1.443 for Standard MTP (wall-clock $1.26\times$ vs $1.22\times$ over greedy decoding, with output identical to greedy). It also lowers main-head test perplexity from 23.84 to 21.27 (Base NTP: 21.00), at 1.4\% extra parameters and under 2\% extra training time. A parameter-matched $2\times2$ factorial ablation shows that the acceptance gain comes from token conditioning, whereas most of the perplexity gain over Standard MTP is due to the added input projection rather than to the method itself. Code and results: \url{https://github.com/Mohamedislam42/aie417-sequential-mtp}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -201,7 +219,7 @@ Self-speculative, no cache & -- & $1.24\times$ & $1.24\times$\\
 Under one controlled budget, replacing the parallel heads of a $k=4$ MTP model with sequential causal MTP modules raises self-speculative acceptance from 1.443 to 1.542 tokens per verification step (a $1.26\times$ wall-clock speedup with output identical to greedy decoding) and lowers main-head test perplexity from 23.84 to 21.27, close to the 21.00 of a pure NTP model. A parameter-matched factorial ablation shows that the perplexity gain is mostly an architectural side effect of the extra input projection, while the acceptance gain comes from conditioning each module on the token it follows. As a non-MTP optimization, a static KV cache with CUDA-graph replay makes greedy decoding $6.7\times$ faster with identical output; on this launch-bound setup it outperforms self-speculative decoding. Future work should train longer, capture the draft modules in CUDA graphs so that both gains can be combined, and train the modules on their own drafts.
 
 \section*{AI-Assisted Development Disclosure}
-An AI coding assistant (Anthropic Claude) was used to write and refactor the Phase~2 code, unit tests, experiment scripts and drafts of this paper. All experiments were executed by the pipeline in the repository, and every number in this paper is read from the generated \texttt{results/final\_comparison.md}. The team reviewed the code, tests and text and is responsible for the content.
+An AI coding assistant (Anthropic Claude) was used to write and refactor the Phase~2 code, unit tests, experiment scripts and drafts of this paper. All experiments were executed by the pipeline in the public repository (\url{https://github.com/Mohamedislam42/aie417-sequential-mtp}), and every number in this paper is read from the generated \texttt{results/final\_comparison.md}. The team reviewed the code, tests and text and is responsible for the content.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
