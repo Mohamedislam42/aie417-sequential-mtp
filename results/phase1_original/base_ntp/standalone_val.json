@@ -1,0 +1,18 @@
+{
+  "run_name": "base_ntp",
+  "model_type": "base_ntp",
+  "split": "validation",
+  "checkpoint": "checkpoints/base_ntp/best_model.pt",
+  "loss": 3.087707,
+  "perplexity": 21.9267,
+  "top1_accuracy": 0.418017,
+  "valid_tokens": 263779,
+  "per_head": {
+    "head_1": {
+      "loss": 3.087707,
+      "perplexity": 21.9267,
+      "top1_accuracy": 0.418017,
+      "valid_tokens": 263779
+    }
+  }
+}

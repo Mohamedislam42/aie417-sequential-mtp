@@ -1,0 +1,63 @@
+{
+  "base_ntp": {
+    "params": 134515008,
+    "initial_val_loss": 3.717878,
+    "initial_val_ppl": 41.1769,
+    "best_step": 150,
+    "best_val_loss": 3.087707,
+    "best_val_ppl": 21.9267,
+    "best_val_top1_acc": 0.418017,
+    "final_val_loss": 3.087707,
+    "final_val_ppl": 21.9267,
+    "final_val_top1_acc": 0.418017,
+    "training_time_sec": 1772.85,
+    "peak_gpu_memory_mb": 3007.55
+  },
+  "standard_mtp": {
+    "params": 145137024,
+    "num_heads": 4,
+    "head_weights": [
+      1.0,
+      0.5,
+      0.25,
+      0.125
+    ],
+    "initial_val_loss": 3.717878,
+    "initial_val_ppl": 41.1769,
+    "best_step": 150,
+    "best_val_loss": 3.211788,
+    "best_val_ppl": 24.8234,
+    "best_val_top1_acc": 0.405548,
+    "best_val_per_head": {
+      "head_1": {
+        "loss": 3.211788,
+        "perplexity": 24.8234,
+        "top1_accuracy": 0.405548,
+        "valid_tokens": 263779
+      },
+      "head_2": {
+        "loss": 5.970325,
+        "perplexity": 391.6331,
+        "top1_accuracy": 0.110358,
+        "valid_tokens": 261702
+      },
+      "head_3": {
+        "loss": 6.681024,
+        "perplexity": 797.1349,
+        "top1_accuracy": 0.059632,
+        "valid_tokens": 259625
+      },
+      "head_4": {
+        "loss": 6.93329,
+        "perplexity": 1025.8637,
+        "top1_accuracy": 0.048057,
+        "valid_tokens": 257548
+      }
+    },
+    "final_val_loss": 3.211788,
+    "final_val_ppl": 24.8234,
+    "final_val_top1_acc": 0.405548,
+    "training_time_sec": 784.25,
+    "peak_gpu_memory_mb": 3369.35
+  }
+}

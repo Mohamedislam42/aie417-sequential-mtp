@@ -1,0 +1,31 @@
+run_name: standard_mtp
+seed: 42
+results_dir: results
+checkpoints_dir: checkpoints
+model:
+  type: standard_mtp
+  backbone: HuggingFaceTB/SmolLM2-135M
+  num_heads: 4
+  head_weights:
+  - 1.0
+  - 0.5
+  - 0.25
+  - 0.125
+  gradient_checkpointing: true
+data:
+  dataset_name: Salesforce/wikitext
+  dataset_config: wikitext-2-raw-v1
+  block_size: 128
+  cache_dir: data_cache
+training:
+  device: auto
+  precision: float16
+  micro_batch_size: 4
+  eval_batch_size: 8
+  grad_accum_steps: 8
+  max_steps: 150
+  warmup_steps: 15
+  eval_every_steps: 50
+  learning_rate: 5.0e-05
+  weight_decay: 0.01
+  max_grad_norm: 1.0

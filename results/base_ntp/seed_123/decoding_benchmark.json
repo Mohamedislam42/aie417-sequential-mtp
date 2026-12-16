@@ -1,0 +1,147 @@
+{
+  "setting": {
+    "num_prompts": 32,
+    "prompt_len": 64,
+    "new_tokens": 64,
+    "batch_size": 1,
+    "dtype": "float32",
+    "kv_cache": false,
+    "decoding": "greedy"
+  },
+  "greedy": {
+    "total_sec": 54.2847,
+    "tokens_per_sec": 37.727,
+    "latency_ms_per_token": 26.5062,
+    "trunk_forwards_per_token": 1.0
+  },
+  "per_prompt": [
+    {
+      "prompt_idx": 0,
+      "greedy_sec": 1.7309
+    },
+    {
+      "prompt_idx": 1,
+      "greedy_sec": 1.5888
+    },
+    {
+      "prompt_idx": 2,
+      "greedy_sec": 1.7307
+    },
+    {
+      "prompt_idx": 3,
+      "greedy_sec": 1.7303
+    },
+    {
+      "prompt_idx": 4,
+      "greedy_sec": 1.727
+    },
+    {
+      "prompt_idx": 5,
+      "greedy_sec": 1.7825
+    },
+    {
+      "prompt_idx": 6,
+      "greedy_sec": 1.5967
+    },
+    {
+      "prompt_idx": 7,
+      "greedy_sec": 1.6192
+    },
+    {
+      "prompt_idx": 8,
+      "greedy_sec": 1.8025
+    },
+    {
+      "prompt_idx": 9,
+      "greedy_sec": 1.5937
+    },
+    {
+      "prompt_idx": 10,
+      "greedy_sec": 1.6498
+    },
+    {
+      "prompt_idx": 11,
+      "greedy_sec": 1.6257
+    },
+    {
+      "prompt_idx": 12,
+      "greedy_sec": 1.6456
+    },
+    {
+      "prompt_idx": 13,
+      "greedy_sec": 1.7209
+    },
+    {
+      "prompt_idx": 14,
+      "greedy_sec": 1.7496
+    },
+    {
+      "prompt_idx": 15,
+      "greedy_sec": 1.703
+    },
+    {
+      "prompt_idx": 16,
+      "greedy_sec": 1.6546
+    },
+    {
+      "prompt_idx": 17,
+      "greedy_sec": 1.7099
+    },
+    {
+      "prompt_idx": 18,
+      "greedy_sec": 1.7184
+    },
+    {
+      "prompt_idx": 19,
+      "greedy_sec": 1.5988
+    },
+    {
+      "prompt_idx": 20,
+      "greedy_sec": 1.6958
+    },
+    {
+      "prompt_idx": 21,
+      "greedy_sec": 1.7505
+    },
+    {
+      "prompt_idx": 22,
+      "greedy_sec": 1.7258
+    },
+    {
+      "prompt_idx": 23,
+      "greedy_sec": 1.7598
+    },
+    {
+      "prompt_idx": 24,
+      "greedy_sec": 1.7988
+    },
+    {
+      "prompt_idx": 25,
+      "greedy_sec": 1.7169
+    },
+    {
+      "prompt_idx": 26,
+      "greedy_sec": 1.714
+    },
+    {
+      "prompt_idx": 27,
+      "greedy_sec": 1.7055
+    },
+    {
+      "prompt_idx": 28,
+      "greedy_sec": 1.6816
+    },
+    {
+      "prompt_idx": 29,
+      "greedy_sec": 1.7177
+    },
+    {
+      "prompt_idx": 30,
+      "greedy_sec": 1.7275
+    },
+    {
+      "prompt_idx": 31,
+      "greedy_sec": 1.6124
+    }
+  ]
+}

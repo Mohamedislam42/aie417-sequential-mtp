@@ -1,0 +1,88 @@
+{
+  "eval_history": [
+    {
+      "step": 0,
+      "loss": 3.717897,
+      "perplexity": 41.1777,
+      "top1_accuracy": 0.348474,
+      "valid_tokens": 263779,
+      "per_head": {
+        "head_1": {
+          "loss": 3.717897,
+          "perplexity": 41.1777,
+          "top1_accuracy": 0.348474,
+          "valid_tokens": 263779
+        },
+        "head_2": {
+          "loss": 14.647849,
+          "perplexity": 2298687.1906,
+          "top1_accuracy": 3.8e-05,
+          "valid_tokens": 261702
+        }
+      }
+    },
+    {
+      "step": 50,
+      "loss": 3.176427,
+      "perplexity": 23.961,
+      "top1_accuracy": 0.407985,
+      "valid_tokens": 263779,
+      "per_head": {
+        "head_1": {
+          "loss": 3.176427,
+          "perplexity": 23.961,
+          "top1_accuracy": 0.407985,
+          "valid_tokens": 263779
+        },
+        "head_2": {
+          "loss": 7.329512,
+          "perplexity": 1524.6369,
+          "top1_accuracy": 0.14755,
+          "valid_tokens": 261702
+        }
+      }
+    },
+    {
+      "step": 100,
+      "loss": 3.106609,
+      "perplexity": 22.3452,
+      "top1_accuracy": 0.416553,
+      "valid_tokens": 263779,
+      "per_head": {
+        "head_1": {
+          "loss": 3.106609,
+          "perplexity": 22.3452,
+          "top1_accuracy": 0.416553,
+          "valid_tokens": 263779
+        },
+        "head_2": {
+          "loss": 6.674412,
+          "perplexity": 791.8817,
+          "top1_accuracy": 0.168829,
+          "valid_tokens": 261702
+        }
+      }
+    },
+    {
+      "step": 150,
+      "loss": 3.099137,
+      "perplexity": 22.1788,
+      "top1_accuracy": 0.417255,
+      "valid_tokens": 263779,
+      "per_head": {
+        "head_1": {
+          "loss": 3.099137,
+          "perplexity": 22.1788,
+          "top1_accuracy": 0.417255,
+          "valid_tokens": 263779
+        },
+        "head_2": {
+          "loss": 6.59641,
+          "perplexity": 732.4607,
+          "top1_accuracy": 0.172616,
+          "valid_tokens": 261702
+        }
+      }
+    }
+  ]
+}

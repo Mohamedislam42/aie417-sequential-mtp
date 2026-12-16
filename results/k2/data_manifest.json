@@ -1,0 +1,35 @@
+{
+  "dataset_name": "Salesforce/wikitext",
+  "dataset_config": "wikitext-2-raw-v1",
+  "model_name": "HuggingFaceTB/SmolLM2-135M",
+  "tokenizer_vocab_size": 49152,
+  "eos_token_id": 0,
+  "pad_token_id": 0,
+  "block_size": 128,
+  "splits": {
+    "train": {
+      "raw_rows": 36718,
+      "raw_tokens": 2545607,
+      "num_sequences": 19887,
+      "packed_tokens": 2545536,
+      "cache_file": "data_cache/train_bs128.pt",
+      "tensor_sha256_prefix": "ae231c910988cf1d"
+    },
+    "validation": {
+      "raw_rows": 3760,
+      "raw_tokens": 265935,
+      "num_sequences": 2077,
+      "packed_tokens": 265856,
+      "cache_file": "data_cache/validation_bs128.pt",
+      "tensor_sha256_prefix": "e6c4258a6e61b944"
+    },
+    "test": {
+      "raw_rows": 4358,
+      "raw_tokens": 302245,
+      "num_sequences": 2361,
+      "packed_tokens": 302208,
+      "cache_file": "data_cache/test_bs128.pt",
+      "tensor_sha256_prefix": "cfc8fe071b90829a"
+    }
+  }
+}

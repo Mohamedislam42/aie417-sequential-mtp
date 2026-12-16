@@ -1,0 +1,138 @@
+{
+  "run_name": "standard_mtp",
+  "model_type": "standard_mtp",
+  "backbone": "HuggingFaceTB/SmolLM2-135M",
+  "seed": 42,
+  "hardware": {
+    "device": "cuda",
+    "torch_version": "2.5.1+cu121",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "gpu_vram_gb": 4.0,
+    "cuda_version": "12.1"
+  },
+  "precision": "float16",
+  "parameters": {
+    "total_params": 145137024,
+    "trainable_params": 145137024
+  },
+  "training_budget": {
+    "max_steps": 150,
+    "micro_batch_size": 4,
+    "grad_accum_steps": 8,
+    "effective_batch_sequences": 32,
+    "block_size": 128,
+    "tokens_processed": 614400,
+    "learning_rate": 5e-05
+  },
+  "initial_validation": {
+    "loss": 3.717878,
+    "perplexity": 41.1769,
+    "top1_accuracy": 0.348504,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.717878,
+        "perplexity": 41.1769,
+        "top1_accuracy": 0.348504,
+        "valid_tokens": 263779
+      },
+      "head_2": {
+        "loss": 8.094901,
+        "perplexity": 3277.7132,
+        "top1_accuracy": 0.027699,
+        "valid_tokens": 261702
+      },
+      "head_3": {
+        "loss": 8.59944,
+        "perplexity": 5428.6175,
+        "top1_accuracy": 0.017972,
+        "valid_tokens": 259625
+      },
+      "head_4": {
+        "loss": 8.817253,
+        "perplexity": 6749.6999,
+        "top1_accuracy": 0.01979,
+        "valid_tokens": 257548
+      }
+    }
+  },
+  "best_step": 150,
+  "best_validation": {
+    "loss": 3.211788,
+    "perplexity": 24.8234,
+    "top1_accuracy": 0.405548,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.211788,
+        "perplexity": 24.8234,
+        "top1_accuracy": 0.405548,
+        "valid_tokens": 263779
+      },
+      "head_2": {
+        "loss": 5.970325,
+        "perplexity": 391.6331,
+        "top1_accuracy": 0.110358,
+        "valid_tokens": 261702
+      },
+      "head_3": {
+        "loss": 6.681024,
+        "perplexity": 797.1349,
+        "top1_accuracy": 0.059632,
+        "valid_tokens": 259625
+      },
+      "head_4": {
+        "loss": 6.93329,
+        "perplexity": 1025.8637,
+        "top1_accuracy": 0.048057,
+        "valid_tokens": 257548
+      }
+    }
+  },
+  "final_validation": {
+    "step": 150,
+    "loss": 3.211788,
+    "perplexity": 24.8234,
+    "top1_accuracy": 0.405548,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.211788,
+        "perplexity": 24.8234,
+        "top1_accuracy": 0.405548,
+        "valid_tokens": 263779
+      },
+      "head_2": {
+        "loss": 5.970325,
+        "perplexity": 391.6331,
+        "top1_accuracy": 0.110358,
+        "valid_tokens": 261702
+      },
+      "head_3": {
+        "loss": 6.681024,
+        "perplexity": 797.1349,
+        "top1_accuracy": 0.059632,
+        "valid_tokens": 259625
+      },
+      "head_4": {
+        "loss": 6.93329,
+        "perplexity": 1025.8637,
+        "top1_accuracy": 0.048057,
+        "valid_tokens": 257548
+      }
+    }
+  },
+  "training_time_sec": 784.25,
+  "peak_gpu_memory_mb": 3369.35,
+  "best_checkpoint": "checkpoints\\standard_mtp\\best_model.pt",
+  "mtp": {
+    "num_heads": 4,
+    "head_weights": [
+      1.0,
+      0.5,
+      0.25,
+      0.125
+    ]
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "run_name": "improved_mtp",
+  "description": "Improved MTP: sequential causal MTP modules (chained hidden state + token-embedding fusion).",
+  "seed": 123,
+  "config": {
+    "seed": 123,
+    "results_dir": "results/k2",
+    "checkpoints_dir": "checkpoints/k2",
+    "backbone": "HuggingFaceTB/SmolLM2-135M",
+    "num_heads": 2,
+    "head_weights": [
+      1.0,
+      0.5
+    ],
+    "gradient_checkpointing": true,
+    "dataset_name": "Salesforce/wikitext",
+    "dataset_config": "wikitext-2-raw-v1",
+    "block_size": 128,
+    "cache_dir": "data_cache",
+    "device": "auto",
+    "precision": "float16",
+    "micro_batch_size": 4,
+    "eval_batch_size": 8,
+    "grad_accum_steps": 8,
+    "max_steps": 150,
+    "warmup_steps": 15,
+    "eval_every_steps": 50,
+    "learning_rate": 5e-05,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1.0,
+    "bench_num_prompts": 32,
+    "bench_prompt_len": 64,
+    "bench_new_tokens": 64,
+    "save_checkpoint": false
+  },
+  "hardware": {
+    "device": "cuda",
+    "torch_version": "2.11.0+cu128",
+    "transformers_version": "4.51.3",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5060 Ti",
+    "gpu_vram_gb": 7.933,
+    "cuda_version": "12.8"
+  },
+  "parameters": {
+    "total_params": 138720384,
+    "backbone_params": 134515008,
+    "extra_params": 4205376
+  },
+  "training_budget": {
+    "max_steps": 150,
+    "micro_batch_size": 4,
+    "grad_accum_steps": 8,
+    "effective_batch_sequences": 32,
+    "block_size": 128,
+    "tokens_processed": 614400,
+    "learning_rate": 5e-05
+  },
+  "initial_validation": {
+    "loss": 3.717897,
+    "perplexity": 41.1777,
+    "top1_accuracy": 0.348474,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.717897,
+        "perplexity": 41.1777,
+        "top1_accuracy": 0.348474,
+        "valid_tokens": 263779
+      },
+      "head_2": {
+        "loss": 13.954893,
+        "perplexity": 1149563.6354,
+        "top1_accuracy": 6.9e-05,
+        "valid_tokens": 261702
+      }
+    }
+  },
+  "best_step": 150,
+  "best_validation": {
+    "loss": 3.097378,
+    "perplexity": 22.1398,
+    "top1_accuracy": 0.416913,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.097378,
+        "perplexity": 22.1398,
+        "top1_accuracy": 0.416913,
+        "valid_tokens": 263779
+      },
+      "head_2": {
+        "loss": 6.556176,
+        "perplexity": 703.5762,
+        "top1_accuracy": 0.173151,
+        "valid_tokens": 261702
+      }
+    }
+  },
+  "test": {
+    "loss": 3.054841,
+    "perplexity": 21.2178,
+    "top1_accuracy": 0.423676,
+    "valid_tokens": 299847,
+    "per_head": {
+      "head_1": {
+        "loss": 3.054841,
+        "perplexity": 21.2178,
+        "top1_accuracy": 0.423676,
+        "valid_tokens": 299847
+      },
+      "head_2": {
+        "loss": 6.609036,
+        "perplexity": 741.7674,
+        "top1_accuracy": 0.170008,
+        "valid_tokens": 297486
+      }
+    }
+  },
+  "final_validation": {
+    "step": 150,
+    "loss": 3.097378,
+    "perplexity": 22.1398,
+    "top1_accuracy": 0.416913,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.097378,
+        "perplexity": 22.1398,
+        "top1_accuracy": 0.416913,
+        "valid_tokens": 263779
+      },
+      "head_2": {
+        "loss": 6.556176,
+        "perplexity": 703.5762,
+        "top1_accuracy": 0.173151,
+        "valid_tokens": 261702
+      }
+    }
+  },
+  "training_time_sec": 202.89,
+  "median_step_sec": 1.3415,
+  "training_time_robust_sec": 201.23,
+  "train_tokens_per_sec": 3028.2,
+  "peak_gpu_memory_mb": 3180.49,
+  "decoding": {
+    "setting": {
+      "num_prompts": 32,
+      "prompt_len": 64,
+      "new_tokens": 64,
+      "batch_size": 1,
+      "dtype": "float32",
+      "kv_cache": false,
+      "decoding": "greedy"
+    },
+    "greedy": {
+      "total_sec": 57.0043,
+      "tokens_per_sec": 35.927,
+      "latency_ms_per_token": 27.8341,
+      "trunk_forwards_per_token": 1.0
+    },
+    "speculative": {
+      "total_sec": 46.3881,
+      "tokens_per_sec": 44.149,
+      "latency_ms_per_token": 22.6504,
+      "trunk_forwards_per_token": 0.7554,
+      "mean_accepted_per_step": 1.3584,
+      "acceptance_by_depth": {
+        "depth_2": 0.3584
+      },
+      "speedup_vs_greedy": 1.2289,
+      "token_match_rate_vs_greedy": 1.0,
+      "exact_sequence_match_rate": 1.0
+    }
+  },
+  "best_checkpoint": null,
+  "mtp": {
+    "num_heads": 2,
+    "head_weights": [
+      1.0,
+      0.5
+    ]
+  }
+}

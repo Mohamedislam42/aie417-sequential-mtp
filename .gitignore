@@ -1,0 +1,22 @@
+# Python & environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Model checkpoints and raw/tokenized caches (reproducible via scripts)
+checkpoints/
+data_cache/
+*.pt
+*.safetensors
+*.bin
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

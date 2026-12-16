@@ -1,0 +1,75 @@
+{
+  "run_name": "base_ntp",
+  "model_type": "base_ntp",
+  "backbone": "HuggingFaceTB/SmolLM2-135M",
+  "seed": 42,
+  "hardware": {
+    "device": "cuda",
+    "torch_version": "2.5.1+cu121",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "gpu_vram_gb": 4.0,
+    "cuda_version": "12.1"
+  },
+  "precision": "float16",
+  "parameters": {
+    "total_params": 134515008,
+    "trainable_params": 134515008
+  },
+  "training_budget": {
+    "max_steps": 150,
+    "micro_batch_size": 4,
+    "grad_accum_steps": 8,
+    "effective_batch_sequences": 32,
+    "block_size": 128,
+    "tokens_processed": 614400,
+    "learning_rate": 5e-05
+  },
+  "initial_validation": {
+    "loss": 3.717878,
+    "perplexity": 41.1769,
+    "top1_accuracy": 0.348504,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.717878,
+        "perplexity": 41.1769,
+        "top1_accuracy": 0.348504,
+        "valid_tokens": 263779
+      }
+    }
+  },
+  "best_step": 150,
+  "best_validation": {
+    "loss": 3.087707,
+    "perplexity": 21.9267,
+    "top1_accuracy": 0.418017,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.087707,
+        "perplexity": 21.9267,
+        "top1_accuracy": 0.418017,
+        "valid_tokens": 263779
+      }
+    }
+  },
+  "final_validation": {
+    "step": 150,
+    "loss": 3.087707,
+    "perplexity": 21.9267,
+    "top1_accuracy": 0.418017,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.087707,
+        "perplexity": 21.9267,
+        "top1_accuracy": 0.418017,
+        "valid_tokens": 263779
+      }
+    }
+  },
+  "training_time_sec": 1772.85,
+  "peak_gpu_memory_mb": 3007.55,
+  "best_checkpoint": "checkpoints\\base_ntp\\best_model.pt"
+}

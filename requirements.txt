@@ -1,0 +1,7 @@
+torch>=2.1.0
+transformers>=4.45.0,<4.52  # main.py uses LlamaModel._update_causal_mask, removed in later releases
+datasets>=2.18.0
+huggingface_hub>=0.24.0
+matplotlib>=3.8.0
+tqdm>=4.66.0
+pytest>=8.0.0

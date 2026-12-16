@@ -1,0 +1,238 @@
+{
+  "run_name": "ablation_parallel_no_emb",
+  "description": "Ablation C: parameter-matched parallel control (no chaining, no token embedding).",
+  "seed": 2024,
+  "config": {
+    "seed": 2024,
+    "results_dir": "results",
+    "checkpoints_dir": "checkpoints",
+    "backbone": "HuggingFaceTB/SmolLM2-135M",
+    "num_heads": 4,
+    "head_weights": [
+      1.0,
+      0.5,
+      0.25,
+      0.125
+    ],
+    "gradient_checkpointing": true,
+    "dataset_name": "Salesforce/wikitext",
+    "dataset_config": "wikitext-2-raw-v1",
+    "block_size": 128,
+    "cache_dir": "data_cache",
+    "device": "auto",
+    "precision": "float16",
+    "micro_batch_size": 4,
+    "eval_batch_size": 8,
+    "grad_accum_steps": 8,
+    "max_steps": 150,
+    "warmup_steps": 15,
+    "eval_every_steps": 50,
+    "learning_rate": 5e-05,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1.0,
+    "bench_num_prompts": 32,
+    "bench_prompt_len": 64,
+    "bench_new_tokens": 64,
+    "save_checkpoint": false
+  },
+  "hardware": {
+    "device": "cuda",
+    "torch_version": "2.11.0+cu128",
+    "transformers_version": "4.51.3",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5060 Ti",
+    "gpu_vram_gb": 7.933,
+    "cuda_version": "12.8"
+  },
+  "parameters": {
+    "total_params": 147131136,
+    "backbone_params": 134515008,
+    "extra_params": 12616128
+  },
+  "training_budget": {
+    "max_steps": 150,
+    "micro_batch_size": 4,
+    "grad_accum_steps": 8,
+    "effective_batch_sequences": 32,
+    "block_size": 128,
+    "tokens_processed": 614400,
+    "learning_rate": 5e-05
+  },
+  "initial_validation": {
+    "loss": 3.717897,
+    "perplexity": 41.1777,
+    "top1_accuracy": 0.348474,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.717897,
+        "perplexity": 41.1777,
+        "top1_accuracy": 0.348474,
+        "valid_tokens": 263779
+      },
+      "head_2": {
+        "loss": 14.073462,
+        "perplexity": 1294275.6042,
+        "top1_accuracy": 6.5e-05,
+        "valid_tokens": 261702
+      },
+      "head_3": {
+        "loss": 15.580449,
+        "perplexity": 5841210.7306,
+        "top1_accuracy": 1.5e-05,
+        "valid_tokens": 259625
+      },
+      "head_4": {
+        "loss": 16.026823,
+        "perplexity": 9127686.7114,
+        "top1_accuracy": 0.000307,
+        "valid_tokens": 257548
+      }
+    }
+  },
+  "best_step": 150,
+  "best_validation": {
+    "loss": 3.119071,
+    "perplexity": 22.6253,
+    "top1_accuracy": 0.415966,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.119071,
+        "perplexity": 22.6253,
+        "top1_accuracy": 0.415966,
+        "valid_tokens": 263779
+      },
+      "head_2": {
+        "loss": 6.889651,
+        "perplexity": 982.0588,
+        "top1_accuracy": 0.129957,
+        "valid_tokens": 261702
+      },
+      "head_3": {
+        "loss": 7.333926,
+        "perplexity": 1531.3818,
+        "top1_accuracy": 0.077323,
+        "valid_tokens": 259625
+      },
+      "head_4": {
+        "loss": 7.529026,
+        "perplexity": 1861.2914,
+        "top1_accuracy": 0.064062,
+        "valid_tokens": 257548
+      }
+    }
+  },
+  "test": {
+    "loss": 3.077094,
+    "perplexity": 21.6953,
+    "top1_accuracy": 0.422979,
+    "valid_tokens": 299847,
+    "per_head": {
+      "head_1": {
+        "loss": 3.077094,
+        "perplexity": 21.6953,
+        "top1_accuracy": 0.422979,
+        "valid_tokens": 299847
+      },
+      "head_2": {
+        "loss": 6.977245,
+        "perplexity": 1071.9614,
+        "top1_accuracy": 0.129132,
+        "valid_tokens": 297486
+      },
+      "head_3": {
+        "loss": 7.400503,
+        "perplexity": 1636.8074,
+        "top1_accuracy": 0.07691,
+        "valid_tokens": 295125
+      },
+      "head_4": {
+        "loss": 7.57922,
+        "perplexity": 1957.1019,
+        "top1_accuracy": 0.063136,
+        "valid_tokens": 292764
+      }
+    }
+  },
+  "final_validation": {
+    "step": 150,
+    "loss": 3.119071,
+    "perplexity": 22.6253,
+    "top1_accuracy": 0.415966,
+    "valid_tokens": 263779,
+    "per_head": {
+      "head_1": {
+        "loss": 3.119071,
+        "perplexity": 22.6253,
+        "top1_accuracy": 0.415966,
+        "valid_tokens": 263779
+      },
+      "head_2": {
+        "loss": 6.889651,
+        "perplexity": 982.0588,
+        "top1_accuracy": 0.129957,
+        "valid_tokens": 261702
+      },
+      "head_3": {
+        "loss": 7.333926,
+        "perplexity": 1531.3818,
+        "top1_accuracy": 0.077323,
+        "valid_tokens": 259625
+      },
+      "head_4": {
+        "loss": 7.529026,
+        "perplexity": 1861.2914,
+        "top1_accuracy": 0.064062,
+        "valid_tokens": 257548
+      }
+    }
+  },
+  "training_time_sec": 229.45,
+  "median_step_sec": 1.5269,
+  "training_time_robust_sec": 229.03,
+  "train_tokens_per_sec": 2677.7,
+  "peak_gpu_memory_mb": 3414.45,
+  "decoding": {
+    "setting": {
+      "num_prompts": 32,
+      "prompt_len": 64,
+      "new_tokens": 64,
+      "batch_size": 1,
+      "dtype": "float32",
+      "kv_cache": false,
+      "decoding": "greedy"
+    },
+    "greedy": {
+      "total_sec": 54.8102,
+      "tokens_per_sec": 37.365,
+      "latency_ms_per_token": 26.7628,
+      "trunk_forwards_per_token": 1.0
+    },
+    "speculative": {
+      "total_sec": 45.6084,
+      "tokens_per_sec": 44.904,
+      "latency_ms_per_token": 22.2697,
+      "trunk_forwards_per_token": 0.7183,
+      "mean_accepted_per_step": 1.4399,
+      "acceptance_by_depth": {
+        "depth_2": 0.2675,
+        "depth_3": 0.4338,
+        "depth_4": 0.485
+      },
+      "speedup_vs_greedy": 1.2018,
+      "token_match_rate_vs_greedy": 1.0,
+      "exact_sequence_match_rate": 1.0
+    }
+  },
+  "best_checkpoint": null,
+  "mtp": {
+    "num_heads": 4,
+    "head_weights": [
+      1.0,
+      0.5,
+      0.25,
+      0.125
+    ]
+  }
+}

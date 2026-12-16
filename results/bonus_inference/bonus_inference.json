@@ -1,0 +1,614 @@
+{
+  "hardware": {
+    "device": "cuda",
+    "torch_version": "2.11.0+cu128",
+    "transformers_version": "4.51.3",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5060 Ti",
+    "gpu_vram_gb": 7.933,
+    "cuda_version": "12.8"
+  },
+  "seed": 42,
+  "results": {
+    "base_ntp": {
+      "32x64": {
+        "setting": {
+          "num_prompts": 32,
+          "prompt_len": 64,
+          "new_tokens": 64,
+          "batch_size": 1,
+          "reps": 2,
+          "decoding": "greedy"
+        },
+        "methods": {
+          "greedy": {
+            "tokens_per_sec": [
+              40.77920355144814,
+              0.09356081849820613
+            ],
+            "ms_per_token": [
+              24.52236789551243,
+              0.056262325205142225
+            ],
+            "speedup_vs_baseline": [
+              1.0,
+              0.0
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "none",
+            "cuda_graph": false
+          },
+          "greedy_kv": {
+            "tokens_per_sec": [
+              41.24847915135743,
+              0.23381686443867203
+            ],
+            "ms_per_token": [
+              24.243707568358808,
+              0.13742537428353047
+            ],
+            "speedup_vs_baseline": [
+              1.0115038033397286,
+              0.003413007821709118
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "dynamic",
+            "cuda_graph": false
+          },
+          "greedy_graph": {
+            "tokens_per_sec": [
+              271.0605335706729,
+              0.0837019819367733
+            ],
+            "ms_per_token": [
+              3.6892130126950917,
+              0.0011392084154849727
+            ],
+            "speedup_vs_baseline": [
+              6.647048480808001,
+              0.01730306668466962
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "static",
+            "cuda_graph": true
+          }
+        }
+      },
+      "8x256": {
+        "setting": {
+          "num_prompts": 8,
+          "prompt_len": 64,
+          "new_tokens": 256,
+          "batch_size": 1,
+          "reps": 2,
+          "decoding": "greedy"
+        },
+        "methods": {
+          "greedy": {
+            "tokens_per_sec": [
+              43.37679999487456,
+              0.44460647727149766
+            ],
+            "ms_per_token": [
+              23.055009423826434,
+              0.23631080496025128
+            ],
+            "speedup_vs_baseline": [
+              1.0,
+              0.0
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "none",
+            "cuda_graph": false
+          },
+          "greedy_kv": {
+            "tokens_per_sec": [
+              42.83718714732292,
+              0.005240602409220434
+            ],
+            "ms_per_token": [
+              23.344203344727532,
+              0.002855875850789998
+            ],
+            "speedup_vs_baseline": [
+              0.9876111341662595,
+              0.010002068039085724
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "dynamic",
+            "cuda_graph": false
+          },
+          "greedy_graph": {
+            "tokens_per_sec": [
+              246.00190827369835,
+              0.7996011629274519
+            ],
+            "ms_per_token": [
+              4.065030590819418,
+              0.013212918593048118
+            ],
+            "speedup_vs_baseline": [
+              5.67167079072663,
+              0.07656772131251047
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "static",
+            "cuda_graph": true
+          }
+        }
+      }
+    },
+    "standard_mtp": {
+      "32x64": {
+        "setting": {
+          "num_prompts": 32,
+          "prompt_len": 64,
+          "new_tokens": 64,
+          "batch_size": 1,
+          "reps": 2,
+          "decoding": "greedy"
+        },
+        "methods": {
+          "greedy": {
+            "tokens_per_sec": [
+              40.54898398705011,
+              0.4955002596679287
+            ],
+            "ms_per_token": [
+              24.663371777340792,
+              0.30138133976086573
+            ],
+            "speedup_vs_baseline": [
+              1.0,
+              0.0
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "none",
+            "cuda_graph": false
+          },
+          "greedy_kv": {
+            "tokens_per_sec": [
+              41.15553608946165,
+              0.007409429267491162
+            ],
+            "ms_per_token": [
+              24.298068041988863,
+              0.004374498150201223
+            ],
+            "speedup_vs_baseline": [
+              1.0150354038020184,
+              0.012586252113900654
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "dynamic",
+            "cuda_graph": false
+          },
+          "greedy_graph": {
+            "tokens_per_sec": [
+              270.0022069091624,
+              0.04673635085005781
+            ],
+            "ms_per_token": [
+              3.703673486334047,
+              0.0006410917357781065
+            ],
+            "speedup_vs_baseline": [
+              6.6591577669711475,
+              0.08022095086014275
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "static",
+            "cuda_graph": true
+          },
+          "spec": {
+            "tokens_per_sec": [
+              50.16497210260958,
+              0.007103208816192711
+            ],
+            "ms_per_token": [
+              19.93422836913794,
+              0.002822626640878027
+            ],
+            "speedup_vs_baseline": [
+              1.237238427553884,
+              0.015293975581196674
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "none",
+            "cuda_graph": false,
+            "mean_accepted_per_step": 1.4482
+          },
+          "spec_kv": {
+            "tokens_per_sec": [
+              47.24646453936101,
+              0.3686639625355978
+            ],
+            "ms_per_token": [
+              21.16624924316035,
+              0.16516015312635124
+            ],
+            "speedup_vs_baseline": [
+              1.1652015658797334,
+              0.005146706412913838
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "dynamic",
+            "cuda_graph": false,
+            "mean_accepted_per_step": 1.4482
+          },
+          "spec_graph": {
+            "tokens_per_sec": [
+              177.75741978864662,
+              0.4719112944317419
+            ],
+            "ms_per_token": [
+              5.625664038082512,
+              0.014935041256821439
+            ],
+            "speedup_vs_baseline": [
+              4.3840262177991445,
+              0.041933845627840645
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "static",
+            "cuda_graph": true,
+            "mean_accepted_per_step": 1.4482
+          }
+        }
+      },
+      "8x256": {
+        "setting": {
+          "num_prompts": 8,
+          "prompt_len": 64,
+          "new_tokens": 256,
+          "batch_size": 1,
+          "reps": 2,
+          "decoding": "greedy"
+        },
+        "methods": {
+          "greedy": {
+            "tokens_per_sec": [
+              42.09664586135723,
+              0.3695558587819505
+            ],
+            "ms_per_token": [
+              23.75577707519483,
+              0.20854598789104506
+            ],
+            "speedup_vs_baseline": [
+              1.0,
+              0.0
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "none",
+            "cuda_graph": false
+          },
+          "greedy_kv": {
+            "tokens_per_sec": [
+              40.79005743933185,
+              0.6500701436265294
+            ],
+            "ms_per_token": [
+              24.51889191894452,
+              0.39075697834007944
+            ],
+            "speedup_vs_baseline": [
+              0.9690672961733102,
+              0.02394952424004961
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "dynamic",
+            "cuda_graph": false
+          },
+          "greedy_graph": {
+            "tokens_per_sec": [
+              246.29330576044853,
+              0.2705150315232215
+            ],
+            "ms_per_token": [
+              4.060202124023249,
+              0.004459502876781703
+            ],
+            "speedup_vs_baseline": [
+              5.850917074170257,
+              0.05778977554511882
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "static",
+            "cuda_graph": true
+          },
+          "spec": {
+            "tokens_per_sec": [
+              59.75611188342205,
+              0.7089787073505116
+            ],
+            "ms_per_token": [
+              16.73586779785108,
+              0.19856335266353306
+            ],
+            "speedup_vs_baseline": [
+              1.4194789454505157,
+              0.0043804427376225065
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "none",
+            "cuda_graph": false,
+            "mean_accepted_per_step": 1.644
+          },
+          "spec_kv": {
+            "tokens_per_sec": [
+              55.26522975666151,
+              0.08038780439380777
+            ],
+            "ms_per_token": [
+              18.094578857421162,
+              0.026320047382112313
+            ],
+            "speedup_vs_baseline": [
+              1.3128768603857153,
+              0.013435016696372194
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "dynamic",
+            "cuda_graph": false,
+            "mean_accepted_per_step": 1.644
+          },
+          "spec_graph": {
+            "tokens_per_sec": [
+              200.68784259825634,
+              0.5649530397344974
+            ],
+            "ms_per_token": [
+              4.982882617185602,
+              0.01402723077179407
+            ],
+            "speedup_vs_baseline": [
+              4.767554559810858,
+              0.055273542862262194
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "static",
+            "cuda_graph": true,
+            "mean_accepted_per_step": 1.644
+          }
+        }
+      }
+    },
+    "improved_mtp": {
+      "32x64": {
+        "setting": {
+          "num_prompts": 32,
+          "prompt_len": 64,
+          "new_tokens": 64,
+          "batch_size": 1,
+          "reps": 2,
+          "decoding": "greedy"
+        },
+        "methods": {
+          "greedy": {
+            "tokens_per_sec": [
+              39.71913083985419,
+              0.4062494544624503
+            ],
+            "ms_per_token": [
+              25.17810153809119,
+              0.2575230071244744
+            ],
+            "speedup_vs_baseline": [
+              1.0,
+              0.0
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "none",
+            "cuda_graph": false
+          },
+          "greedy_kv": {
+            "tokens_per_sec": [
+              40.006648586451476,
+              0.3466187098366222
+            ],
+            "ms_per_token": [
+              24.996783520503385,
+              0.2165728237700082
+            ],
+            "speedup_vs_baseline": [
+              1.0073360914546492,
+              0.019029833520223735
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "dynamic",
+            "cuda_graph": false
+          },
+          "greedy_graph": {
+            "tokens_per_sec": [
+              268.73198482520024,
+              1.3395057705351519
+            ],
+            "ms_per_token": [
+              3.7212259033196915,
+              0.018548605497048894
+            ],
+            "speedup_vs_baseline": [
+              6.766333677238716,
+              0.10293088114410728
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "static",
+            "cuda_graph": true
+          },
+          "spec": {
+            "tokens_per_sec": [
+              49.22514810901061,
+              0.2686172335586227
+            ],
+            "ms_per_token": [
+              20.315121997071195,
+              0.11085780500191772
+            ],
+            "speedup_vs_baseline": [
+              1.2394303648751226,
+              0.019439880148600253
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "none",
+            "cuda_graph": false,
+            "mean_accepted_per_step": 1.5201
+          },
+          "spec_kv": {
+            "tokens_per_sec": [
+              46.86056035153063,
+              0.046436434596548365
+            ],
+            "ms_per_token": [
+              21.339917480473147,
+              0.02114677406637966
+            ],
+            "speedup_vs_baseline": [
+              1.1798539674375497,
+              0.010898491151925274
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "dynamic",
+            "cuda_graph": false,
+            "mean_accepted_per_step": 1.5201
+          },
+          "spec_graph": {
+            "tokens_per_sec": [
+              162.73617218021855,
+              1.4981324980592035
+            ],
+            "ms_per_token": [
+              6.145175732419794,
+              0.05657185705970452
+            ],
+            "speedup_vs_baseline": [
+              4.097194965280849,
+              0.00418817627412742
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "static",
+            "cuda_graph": true,
+            "mean_accepted_per_step": 1.5201
+          }
+        }
+      },
+      "8x256": {
+        "setting": {
+          "num_prompts": 8,
+          "prompt_len": 64,
+          "new_tokens": 256,
+          "batch_size": 1,
+          "reps": 2,
+          "decoding": "greedy"
+        },
+        "methods": {
+          "greedy": {
+            "tokens_per_sec": [
+              26.619475916669185,
+              4.219213858397563
+            ],
+            "ms_per_token": [
+              38.044365771482624,
+              6.030070456663984
+            ],
+            "speedup_vs_baseline": [
+              1.0,
+              0.0
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "none",
+            "cuda_graph": false
+          },
+          "greedy_kv": {
+            "tokens_per_sec": [
+              26.584782554569248,
+              5.104829663838372
+            ],
+            "ms_per_token": [
+              38.3220080810549,
+              7.3586204148357615
+            ],
+            "speedup_vs_baseline": [
+              0.996009950190256,
+              0.033901895053037624
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "dynamic",
+            "cuda_graph": false
+          },
+          "greedy_graph": {
+            "tokens_per_sec": [
+              229.08121111816413,
+              1.0827262178146706
+            ],
+            "ms_per_token": [
+              4.3653129150387215,
+              0.02063215363236139
+            ],
+            "speedup_vs_baseline": [
+              8.718513844843018,
+              1.422567475601363
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "static",
+            "cuda_graph": true
+          },
+          "spec": {
+            "tokens_per_sec": [
+              27.88254151297361,
+              1.0714382490575183
+            ],
+            "ms_per_token": [
+              35.89123525390736,
+              1.3791871246408787
+            ],
+            "speedup_vs_baseline": [
+              1.0640040320240072,
+              0.20889587848279045
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "none",
+            "cuda_graph": false,
+            "mean_accepted_per_step": 1.4004
+          },
+          "spec_kv": {
+            "tokens_per_sec": [
+              27.66273498684574,
+              2.350010481720436
+            ],
+            "ms_per_token": [
+              36.280631958009124,
+              3.082119878070838
+            ],
+            "speedup_vs_baseline": [
+              1.0594965724684855,
+              0.256212899328094
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "dynamic",
+            "cuda_graph": false,
+            "mean_accepted_per_step": 1.4004
+          },
+          "spec_graph": {
+            "tokens_per_sec": [
+              116.09065166171332,
+              5.471330205761628
+            ],
+            "ms_per_token": [
+              8.623535400390736,
+              0.4064255738188196
+            ],
+            "speedup_vs_baseline": [
+              4.433091467784207,
+              0.9081880964847241
+            ],
+            "token_match_vs_baseline": 1.0,
+            "kv_cache": "static",
+            "cuda_graph": true,
+            "mean_accepted_per_step": 1.4004
+          }
+        }
+      }
+    }
+  }
+}

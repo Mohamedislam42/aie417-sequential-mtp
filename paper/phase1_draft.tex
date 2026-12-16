@@ -1,0 +1,136 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{Controlled Implementation and Analysis of Multi-Token Prediction on Compact Causal Language Models (Phase 1 Draft)}
+
+\author{\IEEEauthorblockN{AIE417 Project Team}
+\IEEEauthorblockA{Selected Topics in AI 1 (AIE417)\\
+Phase 1 Technical Report \& Improvement Proposal}}
+
+\maketitle
+
+\begin{abstract}
+Standard autoregressive language models trained with Next-Token Prediction (NTP) supervise only a single future offset per forward pass and decode one token at a time. Multi-Token Prediction (MTP) augments a shared Transformer backbone with $k \ge 2$ future-token heads trained jointly, providing denser training signals and native multi-token drafting. In this Phase~1 study, we build a fully reproducible data, training, testing, and evaluation pipeline on \texttt{HuggingFaceTB/SmolLM2-135M} and \texttt{wikitext-2-raw-v1} within a 4\,GB GPU budget. We verify our $k=4$ Standard MTP implementation with unit tests covering shifted targets, valid-position masking, gradient flow, and step-0 parity with Base NTP. Under an identical 150-step fine-tuning budget (614,400 tokens), Base NTP achieves 3.0877 validation loss (21.93 perplexity, 41.80\% top-1 accuracy), while Standard MTP ($k=4$) reaches 3.2118 main-head validation loss (24.82 perplexity, 40.55\% top-1 accuracy) alongside auxiliary head accuracies of 11.04\% (+2), 5.96\% (+3), and 4.81\% (+4). Analyzing these results exposes two key limitations of parallel independent MTP: cold-start gradient interference and a conditional independence bottleneck across future offsets. To address this in Phase~2, we propose replacing independent parallel heads with \emph{Sequential Causal MTP Conditioning} inspired by DeepSeek-V3 and define a fair multi-seed evaluation and parameter-matched ablation protocol.
+\end{abstract}
+
+\section{Introduction}
+Causal Language Models (LLMs) are conventionally trained via Next-Token Prediction (NTP), maximizing $\sum_t \log P(x_{t+1} \mid x_{\le t})$. While simple and effective, NTP provides only one token of supervision per context position and restricts inference to serial token-by-token generation, which is severely memory-bandwidth bound~\cite{leviathan2023fast,cai2024medusa}. Multi-Token Prediction (MTP)~\cite{gloeckle2024better} addresses both limitations by training a shared Transformer trunk with $k \ge 2$ prediction heads that simultaneously forecast $x_{t+1}, x_{t+2}, \dots, x_{t+k}$.
+
+In Phase~1 of AIE417, our objectives are to: (1) establish a reproducible tokenization and evaluation pipeline suited for resource-constrained GPUs (4\,GB RTX 3050 / 16\,GB Colab T4); (2) implement and unit-test Standard MTP ($k=4$) against a matched Base NTP baseline; (3) diagnose empirical differences between NTP and Standard MTP; and (4) propose one research-backed architectural improvement for Phase~2.
+
+\section{Experimental Setup and Reproducible Pipeline}
+\subsection{Model Selection and Hardware Budget}
+We select \texttt{HuggingFaceTB/SmolLM2-135M} (134.5M parameters, 30 Llama-family layers, hidden size $d=576$, 9 query heads with 3 KV heads via GQA, vocabulary $V=49{,}152$, and tied input/output embeddings). Its compact footprint ($\sim$270\,MB in FP16) enables full-parameter fine-tuning with AdamW and gradient checkpointing inside 4\,GB VRAM locally while remaining directly reproducible on free Colab/Kaggle T4 (16\,GB) instances.
+
+\subsection{Dataset and Fixed Splits}
+We use \texttt{Salesforce/wikitext} (\texttt{wikitext-2-raw-v1}) with its canonical \texttt{train} (36,718 rows), \texttt{validation} (3,760 rows), and \texttt{test} (4,358 rows) splits. Non-empty lines are tokenized using the SmolLM2 tokenizer, separated by \texttt{<|endoftext|>} (ID~0), and packed into contiguous blocks of length $T=128$, yielding 19,887 training sequences (2,545,536 tokens), 2,077 validation sequences (265,856 tokens), and 2,361 test sequences (302,208 tokens). The test split remains held out until Phase~2 final evaluation.
+
+\section{Standard MTP Implementation}
+\subsection{Architecture}
+Following Gloeckle et al.~\cite{gloeckle2024better}, our \texttt{StandardMTPModel} preserves the backbone trunk and shared unembedding matrix $W_{\text{lm\_head}} \in \mathbb{R}^{V \times d}$:
+\begin{itemize}
+    \item \textbf{Head 1 (+1, main head):} applies $W_{\text{lm\_head}}$ directly to the trunk final hidden state $h_t$, guaranteeing identical step-0 initialization and predictions to Base NTP.
+    \item \textbf{Auxiliary Heads $i \in \{2, 3, 4\}$ (+2, +3, +4):} each head passes $h_t$ through an independent parallel \texttt{LlamaDecoderLayer} block followed by \texttt{LlamaRMSNorm} and the shared $W_{\text{lm\_head}}$. This adds 10.62M parameters (+7.9\%, total 145.14M) instead of duplicating vocabulary matrices.
+\end{itemize}
+To keep peak VRAM low, logits are streamed lazily one head at a time during loss computation so multiple $(B, T, V)$ logit tensors are never materialized simultaneously.
+
+\subsection{Shifting, Valid-Position Masking, and Objective}
+For head $i \in \{1,\dots,k\}$, hidden states at positions $t \in \{0,\dots,T-1-i\}$ predict target tokens at $t+i$. We mask out any pair where the target label equals $-100$ or where either source position $t$ or target position $t+i$ has \texttt{attention\_mask} $= 0$ (protecting against both right- and left-padding). The training loss is a documented weighted cross-entropy:
+\begin{equation}
+\mathcal{L}_{\text{MTP}} = \sum_{i=1}^{k} w_i \, \mathcal{L}_i, \qquad w = [1.0,\; 0.5,\; 0.25,\; 0.125].
+\end{equation}
+For direct comparability with Base NTP, all validation loss, perplexity ($\exp(\mathcal{L}_1)$), and top-1 accuracy metrics are computed strictly from the main next-token head (+1) using the same shared evaluator.
+
+\subsection{Verification Tests}
+We implement 7 automated unit tests (\texttt{tests/test\_mtp.py}) using a synthetic tiny Llama model verifying: (1) exact shifted-target cross-entropy for offsets $+1\dots+4$; (2) right- and left-padding masking invariance; (3) zero-loss finite behavior on fully masked batches; (4) non-zero gradient flow to embeddings, trunk layers, and every auxiliary head (with and without gradient checkpointing); (5) exact logit and loss parity between MTP Head~1 and Base NTP; and (6) configuration validation for $k \ge 2$. All 7 tests pass.
+
+\section{Phase 1 Base NTP vs.\ Standard MTP Results}
+Both models are fine-tuned from the identical pretrained checkpoint with seed~42, FP16 mixed precision, gradient checkpointing, AdamW ($\text{lr}=5\times 10^{-5}$, cosine schedule with 15 warmup steps), micro-batch size 4, gradient accumulation 8 (32 sequences / 4,096 tokens per step), and 150 optimizer steps (614,400 tokens).
+
+\begin{table}[t]
+\centering
+\caption{Phase 1 Controlled Comparison on \texttt{wikitext-2-raw-v1} Validation (Main Head +1)}
+\label{tab:phase1_main}
+\begin{tabular}{lccccc}
+\toprule
+Model & Params & Val Loss & PPL & Top-1 & Peak Mem \\
+\midrule
+Step-0 Init (Both) & --- & 3.7179 & 41.18 & 34.85\% & --- \\
+Base NTP & 134.52M & \textbf{3.0877} & \textbf{21.93} & \textbf{41.80\%} & 3007.6\,MB \\
+Standard MTP ($k=4$) & 145.14M & 3.2118 & 24.82 & 40.55\% & 3369.4\,MB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Standard MTP ($k=4$) Per-Head Validation Progression}
+\label{tab:phase1_heads}
+\begin{tabular}{lccc}
+\toprule
+Head Offset & Step-0 Loss / Acc & Step-150 Loss / Acc & Step-150 PPL \\
+\midrule
++1 (Main) & 3.7179 / 34.85\% & 3.2118 / 40.55\% & 24.82 \\
++2 (Aux)  & 8.0949 / 2.77\%  & 5.9703 / 11.04\% & 391.63 \\
++3 (Aux)  & 8.5994 / 1.80\%  & 6.6810 / 5.96\%  & 797.13 \\
++4 (Aux)  & 8.8173 / 1.98\%  & 6.9333 / 4.81\%  & 1025.86 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../results/phase1_original/phase1_comparison.png}
+\caption{Phase 1 controlled training and validation curves comparing Base NTP and Standard MTP ($k=4$), alongside per-head top-1 accuracy.}
+\label{fig:phase1}
+\end{figure}
+
+Tables~\ref{tab:phase1_main}--\ref{tab:phase1_heads} and Fig.~\ref{fig:phase1} summarize our findings:
+\begin{itemize}
+    \item \textbf{Step-0 Parity:} Both models start at identical validation loss (3.7179), perplexity (41.18), and top-1 accuracy (34.85\%).
+    \item \textbf{Main-Head Quality:} Under the 150-step budget, Base NTP improves further on Head~+1 (3.0877 vs.\ 3.2118 loss; 21.93 vs.\ 24.82 PPL).
+    \item \textbf{Auxiliary Head Learning:} Auxiliary heads improve dramatically from random initialization (+2 loss drops 8.09$\to$5.97, accuracy rises 2.77\%$\to$11.04\%), yet remain far less accurate at deeper offsets (+3: 5.96\%, +4: 4.81\%).
+    \item \textbf{Compute & Memory:} Standard MTP adds +361.8\,MB peak VRAM (3369.4 vs.\ 3007.6\,MB), fitting well inside 4\,GB. Wall-clock total was 784.25\,s (median 2.91\,s/step) for Standard MTP; Base NTP recorded 1772.85\,s total (median 5.66\,s/step) due to an isolated 853.2\,s host-level pause during one step on the laptop GPU, underscoring the need for dedicated benchmark timing in Phase~2.
+\end{itemize}
+
+\section{Limitations and Phase 2 Improvement Proposal}
+\subsection{Diagnosed Limitations}
+Our Phase~1 experiment reveals two clear limitations of Standard Parallel MTP:
+\begin{enumerate}
+    \item \textbf{Conditional Independence Bottleneck:} Parallel heads predict $x_{t+2}, x_{t+3}, x_{t+4}$ independently from $h_t$ without observing the intervening tokens $x_{t+1}, \dots, x_{t+i-1}$. Because natural language has high branching entropy over multiple future tokens, $h_t$ cannot cleanly disambiguate future paths, capping $+2/+3/+4$ accuracy.
+    \item \textbf{Short-Budget Gradient Interference:} Cold-started auxiliary heads initially incur large losses ($8.09$--$8.82$) and push noisy gradients into the pretrained trunk, competing with Head~+1 adaptation over short fine-tuning runs.
+\end{enumerate}
+
+\subsection{Proposed Improvement: Sequential Causal MTP Conditioning}
+For Phase~2, we propose replacing the independent parallel auxiliary heads of Standard MTP with \textbf{Sequential Causal MTP Modules} modeled on DeepSeek-V3~\cite{deepseek2024v3}, while retaining the shared backbone and unembedding matrix. At depth $i \in \{2,\dots,k\}$, the module forms hidden state $h^{(i)}_t$ sequentially from the previous depth's representation $h^{(i-1)}_t$ and the embedding $E(x_{t+i-1})$ of the shifted ground-truth token:
+\begin{equation}
+u^{(i)}_t = W_{\text{proj}}^{(i)} \big[\,\text{RMSNorm}(h^{(i-1)}_t) \;\|\; \text{RMSNorm}(E(x_{t+i-1}))\,\big],
+\end{equation}
+\begin{equation}
+h^{(i)}_t = \text{RMSNorm}\big(\text{TransformerBlock}_i(u^{(i)}_t)\big),
+\end{equation}
+where $h^{(1)}_t = h_t$, $\|$ denotes concatenation, and $W_{\text{proj}}^{(i)} \in \mathbb{R}^{d \times 2d}$. This directly restores the causal chain rule $P(x_{t+i} \mid x_{\le t+i-1})$ during training and enables coherent autoregressive drafting during self-speculative decoding~\cite{leviathan2023fast,cai2024medusa,li2024eagle}.
+
+\subsection{Target Metrics and Fair Phase 2 Evaluation Plan}
+\textbf{Target Metrics (stated prior to Phase~2 runs):}
+\begin{enumerate}
+    \item \emph{Predictive quality:} Main-head (+1) validation/test loss and perplexity, plus multi-horizon auxiliary accuracy (+2, +3, +4).
+    \item \emph{Inference efficiency:} Mean accepted draft tokens per step and generation throughput (tokens/sec) under greedy self-speculative verification.
+\end{enumerate}
+
+\textbf{Fair Comparison & Ablation Plan:} All three models (Base NTP, Standard MTP, Sequential Improved MTP) will be trained from the same SmolLM2-135M initialization on identical \texttt{wikitext-2-raw-v1} splits, tokenizer, optimizer budget, and evaluated on the held-out test set across multiple random seeds (e.g., seeds 42 and 123). We will conduct at least two controlled ablations:
+\begin{enumerate}
+    \item \textbf{Parameter-Matched Parallel Control:} Widen/deepen Standard Parallel MTP heads to match the extra $2d \to d$ projection parameters of Sequential MTP, isolating whether gains stem from \emph{causal token conditioning} rather than parameter count.
+    \item \textbf{Horizon & Weight Sensitivity:} Vary auxiliary depth ($k \in \{2, 4\}$) and auxiliary loss scaling to quantify the trade-off between Head~+1 perplexity and speculative acceptance length.
+\end{enumerate}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

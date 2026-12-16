@@ -1,0 +1,209 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Sequential Causal Multi-Token Prediction Heads for Self-Speculative Decoding in a Compact Language Model: A Controlled Study}
+
+\author{\IEEEauthorblockN{AIE417 Project Team}
+\IEEEauthorblockA{Selected Topics in AI 1 (AIE417) --- Alamein International University}}
+
+\maketitle
+
+\begin{abstract}
+Multi-token prediction (MTP) adds auxiliary heads that predict several future tokens. These heads can draft tokens for self-speculative decoding, but standard parallel heads ignore the tokens between the current position and their target. We replace the three parallel heads of a $k=4$ MTP model with sequential causal MTP modules that condition each depth on the previous depth's state and on the embedding of the token it follows. We compare Base NTP, Standard MTP and the Improved model, all fine-tuned from SmolLM2-135M on WikiText-2 under one identical budget with three seeds. The Improved model generates 1.542 tokens per verification step against 1.443 for Standard MTP (wall-clock $1.26\times$ vs $1.22\times$ over greedy decoding, with output identical to greedy). It also lowers main-head test perplexity from 23.84 to 21.27 (Base NTP: 21.00), at 1.4\% extra parameters and under 2\% extra training time. A parameter-matched $2\times2$ factorial ablation shows that the acceptance gain comes from token conditioning, whereas most of the perplexity gain over Standard MTP is due to the added input projection rather than to the method itself.
+\end{abstract}
+
+\begin{IEEEkeywords}
+multi-token prediction, speculative decoding, language models, inference efficiency
+\end{IEEEkeywords}
+
+\section{Introduction}
+Autoregressive language models are trained with next-token prediction (NTP) and generate one token per forward pass. Because each forward pass at batch size one is dominated by memory traffic and kernel launches rather than arithmetic, generation latency scales with the number of sequential passes~\cite{leviathan2023fast,chen2023accelerating}. Multi-token prediction (MTP)~\cite{gloeckle2024better,qi2020prophetnet} attaches $k\ge 2$ heads to a shared trunk so that head $i$ predicts token $x_{t+i}$. The extra heads add training signal and, at inference time, can \emph{draft} several future tokens that the main head then verifies in a single forward pass~\cite{stern2018blockwise,cai2024medusa}. Every verified draft token saves one sequential trunk pass.
+
+In standard MTP the auxiliary heads are \emph{parallel}: every head reads only the trunk state $h_t$ and never sees the tokens it is supposed to follow. Head $i$ must therefore marginalise over all $x_{t+1},\dots,x_{t+i-1}$, which limits its accuracy and hence the draft acceptance rate. DeepSeek-V3~\cite{deepseek2024v3} replaced parallel heads by \emph{sequential} MTP modules that condition depth $i$ on the previous depth's representation and on the embedding of token $x_{t+i-1}$; Hydra~\cite{ankner2024hydra} and EAGLE~\cite{li2024eagle} make the same observation for draft heads trained on frozen models.
+
+This paper implements and compares three models under one controlled setup: (1) a Base NTP model, (2) a Standard (parallel) MTP model with $k=4$, and (3) an Improved MTP model in which the three auxiliary heads are replaced by sequential causal MTP modules. Our contributions are:
+\begin{itemize}
+\item A tested, single-file implementation of all three models on SmolLM2-135M~\cite{allal2025smollm2}, including correct target shifting, valid-position masking, and an exact greedy self-speculative decoder whose output is checked token-by-token against plain greedy decoding.
+\item A fair multi-seed comparison (3 seeds, identical data, tokenizer, initialisation policy, optimiser budget and evaluation code) on WikiText-2~\cite{merity2017pointer}, reporting test loss, perplexity, top-1 accuracy, training time, memory, and the pre-registered target metric: accepted tokens per verification step.
+\item A $2\times2$ factorial ablation (chaining $\times$ token conditioning) in which every variant has \emph{exactly} the same number of parameters, separating the effect of the method from the effect of extra parameters.
+\end{itemize}
+
+\section{Related Work}
+\textbf{Multi-token objectives.} ProphetNet~\cite{qi2020prophetnet} trained sequence-to-sequence models to predict future $n$-grams. Gloeckle et al.~\cite{gloeckle2024better} showed that $k$ parallel output heads on a shared trunk improve sample efficiency of large code models and allow up to $3\times$ faster inference with self-speculative decoding; they also report that MTP can hurt small models, a regime our study is in. DeepSeek-V3~\cite{deepseek2024v3} uses sequential MTP modules that keep the complete causal chain at each prediction depth, mainly as a training objective and optionally for speculative decoding.
+
+\textbf{Draft-and-verify decoding.} Blockwise parallel decoding~\cite{stern2018blockwise} introduced proposal heads whose outputs are verified by the base model. Speculative decoding~\cite{leviathan2023fast,chen2023accelerating} uses a separate small draft model and preserves the target distribution exactly. Medusa~\cite{cai2024medusa} adds parallel draft heads to a frozen or jointly fine-tuned model. Hydra~\cite{ankner2024hydra} makes each Medusa head depend on earlier draft tokens, and EAGLE~\cite{li2024eagle} drafts autoregressively at the feature level using the token embedding shifted by one step. Our improved model applies this sequential-dependence idea inside an MTP model trained jointly with its trunk, and evaluates it against parallel MTP under one budget.
+
+\section{Method}
+\subsection{Shared trunk, head 1, and objective}
+All models share the pretrained trunk $f_\theta$ and the tied unembedding $W\in\mathbb{R}^{V\times d}$ of SmolLM2-135M ($d=576$, 30 layers, $V=49{,}152$). For an input $x_{0:T-1}$ the trunk produces $h_t=f_\theta(x_{\le t})$ and head 1 computes $p_1(\cdot\mid x_{\le t})=\mathrm{softmax}(Wh_t)$. Head 1 is identical in all models; in particular, at step 0 every model has exactly the Base NTP predictions (unit-tested).
+
+Head $i$ at position $t$ is scored against $x_{t+i}$ for $t\le T-1-i$; a pair is kept only if both positions are valid under the attention mask and the label is not ignored. The MTP loss is
+\begin{equation}
+\mathcal{L}=\sum_{i=1}^{k} w_i\,\mathcal{L}_i,\qquad w=[1,\,0.5,\,0.25,\,0.125],
+\end{equation}
+where $\mathcal{L}_i$ is the mean cross-entropy over the valid pairs of head $i$. Base NTP uses $\mathcal{L}=\mathcal{L}_1$. All quality metrics are computed on head 1 with the same evaluator, so they are directly comparable across models.
+
+\subsection{Standard (parallel) MTP}
+Following~\cite{gloeckle2024better}, each auxiliary head $i\in\{2,3,4\}$ is one Llama decoder block $B_i$ (causal self-attention with RoPE, SwiGLU MLP) and an RMSNorm $N_i$ applied to the trunk output: $\ell_i(t)=W\,N_i(B_i(h)_t)$. This adds 10.62M parameters. Because every head reads the same $h_t$, the drafts $\hat x_{t+2},\hat x_{t+3},\hat x_{t+4}$ are produced independently of each other.
+
+\subsection{Improved MTP: sequential causal MTP modules}
+We replace each parallel head by a sequential module. With $h^{(1)}=h$, for depth $i=2,\dots,k$:
+\begin{align}
+u^{(i)}_t &= P_i\big[\,\bar N_i(h^{(i-1)}_t)\;\|\;\tilde N_i(E(x_{t+i-1}))\,\big],\\
+h^{(i)} &= B_i\big(u^{(i)}\big),\qquad \ell_i(t)=W\,N_i(h^{(i)}_t),
+\end{align}
+where $E$ is the shared input embedding, $\bar N_i,\tilde N_i$ are RMSNorms, $\|$ is concatenation and $P_i\in\mathbb{R}^{d\times 2d}$ is a linear projection. The block $B_i$ is causal, so $h^{(i)}_t$ depends only on $x_{\le t+i-1}$: head $i$ conditions on every token before its target and on none after it. A unit test perturbs $x_p$ and checks that the logits of head $i$ are unchanged for all $t\le p-i$ and do change at $t=p-i+1$. Relative to Standard MTP the only changes are the projection, the two input norms, the chained input $h^{(i-1)}$ and the embedding input; the extra parameters are $3(2d^2+2d)=1.99$M (1.4\% of the model).
+
+\textbf{Training versus inference.} During training $x_{t+i-1}$ is the ground-truth token (teacher forcing). At inference the module is fed its own drafts: depth 2 uses $\hat x_{t+1}$ from head 1, depth 3 uses $\hat x_{t+2}$ from depth 2, and so on. A unit test verifies that drafting reproduces the training-time forward pass exactly when the drafts are appended as ground truth.
+
+\subsection{Greedy self-speculative decoding}
+Given the sequence $s$ and its trunk states, each round (i) drafts $k$ tokens $d_1..d_k$, where $d_1=\arg\max Wh_{|s|-1}$ is the exact greedy token and $d_2..d_k$ come from the auxiliary heads, (ii) runs \emph{one} trunk forward over $s\|d_{1:k}$, and (iii) accepts $d_1$ and then every $d_j$ for which all of $d_2..d_j$ equal the main head's greedy prediction at the preceding position. The trunk states of the accepted prefix are reused for the next round's drafts. Because acceptance is decided by the main head, the output equals plain greedy decoding (verified in tests and on all benchmark prompts). Generated tokens per verification forward ($1\le n\le k$) is therefore a hardware-independent measure of the speedup available to the method.
+
+\section{Experimental Setup}
+\textbf{Data.} WikiText-2 raw (\texttt{wikitext-2-raw-v1})~\cite{merity2017pointer}, official splits. Non-empty lines are tokenized, separated by EOS and packed into 128-token blocks: 19{,}887 / 2{,}077 / 2{,}361 train / validation / test sequences. SHA-256 checksums of the packed tensors are stored and were reproduced bit-exactly on two machines.
+
+\textbf{Budget and starting point.} Every model starts from the same pretrained SmolLM2-135M checkpoint; new modules use PyTorch default initialisation. All runs use 150 AdamW steps ($\beta=(0.9,0.95)$, weight decay 0.01, lr $5\times10^{-5}$, cosine schedule, 15 warm-up steps, clip 1.0) with 32 sequences per step, i.e.\ 614{,}400 training tokens, FP16 autocast and gradient checkpointing. The checkpoint with the lowest validation main-head loss among steps $\{0,50,100,150\}$ is evaluated once on the test split. Each model is trained with seeds 42, 123 and 2024 (the seed changes data order and new-module initialisation); we report mean $\pm$ standard deviation.
+
+\textbf{Decoding benchmark.} 32 fixed prompts (the first 64 tokens of evenly spaced test blocks), 64 new tokens each, greedy, batch size 1, FP32, \emph{no KV cache in either method} (so both methods do identical work per trunk pass). We report accepted tokens per verification step, conditional acceptance at depths 2--4, trunk forwards per token, tokens/s, wall-clock speedup over greedy decoding with the same model, and token-level agreement with greedy output.
+
+\textbf{Hardware.} One NVIDIA GeForce RTX 5060 Ti (8\,GB), PyTorch 2.11/CUDA 12.8, transformers 4.51.3. Peak memory is \texttt{max\_memory\_allocated} during training; training time sums optimiser-step wall-clock (validation excluded). The configuration fits on a free 16\,GB T4.
+
+\textbf{Pre-registered target.} Before the Phase~2 runs we fixed the target metric as inference efficiency, measured by accepted tokens per verification step, under the constraint that main-head test perplexity must not be worse than Standard MTP's.
+
+\section{Results}
+\begin{table*}[t]
+\centering
+\caption{Main comparison on the WikiText-2 test split (best-validation checkpoint; mean $\pm$ std over 3 seeds). Quality metrics are for head 1. ``Tok/step'' is the pre-registered target: tokens generated per verification forward in greedy self-speculative decoding (1.000 = no speedup). Speedup is wall-clock over plain greedy decoding with the same model.}
+\label{tab:main}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Model & Params & Test loss & Test PPL & Test top-1 & Train time (s) & Peak mem (MB) & Tok/step $\uparrow$ & Speedup $\uparrow$\\
+\midrule
+Base NTP & 134.5M & 3.0443$\pm$.0003 & 21.00$\pm$0.01 & 42.45$\pm$0.01\% & 197.6$\pm$6.6 & 3009 & 1.000 & 1.00$\times$\\
+Standard MTP ($k{=}4$) & 145.1M & 3.1716$\pm$.0014 & 23.84$\pm$0.03 & 41.22$\pm$0.03\% & 223.6$\pm$1.6 & 3376 & 1.443$\pm$.014 & 1.22$\pm$.03$\times$\\
+Improved MTP ($k{=}4$) & 147.1M & 3.0573$\pm$.0008 & 21.27$\pm$0.02 & 42.37$\pm$0.01\% & 227.5$\pm$3.3 & 3426 & \textbf{1.542}$\pm$.026 & \textbf{1.26}$\pm$.03$\times$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:main} gives the required comparison. \textbf{Target metric.} Improved MTP generates 1.542 tokens per verification step against 1.443 for Standard MTP, a 6.9\% relative increase ($+0.099$, about $4.7$ pooled standard deviations); the wall-clock speedup over greedy decoding rises from $1.22\times$ to $1.26\times$. Speculative output agreed with greedy output on 100\% of tokens for every model, seed and prompt, so the gain is free in quality. \textbf{Constraint.} The pre-registered non-inferiority constraint holds by a wide margin: the Improved model's main-head test perplexity is 21.27, 10.8\% lower than Standard MTP (23.84) and only 1.3\% above Base NTP (21.00). Standard MTP pays 13.5\% perplexity relative to Base NTP for its auxiliary heads, which agrees with the observation of~\cite{gloeckle2024better} that MTP hurts small models; the Improved model removes most of that cost, although Section~\ref{sec:ablation} shows that much of this particular gain comes from the added input projection rather than from conditioning. Fig.~\ref{fig:curves} shows that the gap is present at every validation point. \textbf{Cost.} Training time and memory are within 2\% of Standard MTP (the difference in training time is inside one standard deviation), and the extra parameters are 1.4\% of the model.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{val_loss_curves.png}
+\caption{Main-head validation loss during training (seed mean). All variants start from the same pretrained checkpoint (step 0).}
+\label{fig:curves}
+\end{figure}
+
+\textbf{Where the acceptance gain comes from.} The expected tokens per step is $1+a_2+a_2a_3+a_2a_3a_4$, where $a_j$ is the acceptance rate at depth $j$ given that depth $j-1$ was accepted (Fig.~\ref{fig:accept}). The Improved model raises $a_2$ from 25.3\% to 31.5\% and $a_3$ from 43.8\% to 47.2\%. $a_4$ is \emph{lower} (52.3\% vs 72.6\%), but this is a selection effect: Standard MTP reaches depth 4 in only 11\% of rounds, presumably in contexts that are already easy (such as the continuation of a multi-token word), while the Improved model reaches it in 15\% of rounds. Teacher-forced auxiliary accuracy rises much more than acceptance (head $+3$: 5.9\%$\to$16.3\%, head $+4$: 4.9\%$\to$16.3\%), because during training the module sees the true $x_{t+i-1}$ while at inference it sees its own, sometimes wrong, draft; teacher-forced accuracy is therefore an upper bound and we use acceptance as the fair measure.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{acceptance_by_depth.png}
+\caption{Conditional draft acceptance at each depth (mean $\pm$ std over seeds).}
+\label{fig:accept}
+\end{figure}
+
+\section{Ablations}
+\label{sec:ablation}
+The Improved model differs from Standard MTP in three ways: extra parameters (input norms and $P_i$), the chained input $h^{(i-1)}$, and the token-embedding input. To separate them we train a $2\times2$ factorial of sequential-module variants that all have \emph{exactly} 147,131,136 parameters (unit-tested). Turning the chain off feeds the trunk output $h$ to every depth instead of $h^{(i-1)}$. Turning the embedding off feeds zeros in its slot of $P_i$, so the module keeps its parameters but receives no token information. Variant C (no chain, no embedding) is thus a parameter-matched parallel MTP model: architecturally it is Standard MTP plus an input RMSNorm and a $d\times d$ projection before each head. All variants use the same budget and 3 seeds (Table~\ref{tab:ablation}).
+
+\begin{table}[t]
+\centering
+\caption{$2\times2$ factorial ablation, all at 147.1M parameters (test split, mean $\pm$ std over 3 seeds). TF $+2$: teacher-forced validation top-1 of head $+2$.}
+\label{tab:ablation}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccrrr}
+\toprule
+Variant & Chain & Emb. & Test PPL & TF $+2$ & Tok/step\\
+\midrule
+Standard MTP (ref.) & -- & -- & 23.84$\pm$.03 & 11.1\% & 1.443$\pm$.014\\
+C: param-matched & \texttimes & \texttimes & 21.68$\pm$.02 & 12.9\% & 1.449$\pm$.027\\
+B: chain only & \checkmark & \texttimes & 21.51$\pm$.03 & 12.8\% & 1.458$\pm$.057\\
+A: embedding only & \texttimes & \checkmark & 21.43$\pm$.02 & 17.3\% & \textbf{1.564}$\pm$.012\\
+Improved (both) & \checkmark & \checkmark & \textbf{21.27}$\pm$.02 & 17.2\% & 1.542$\pm$.026\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Extra parameters explain most of the perplexity gain, but none of the acceptance gain.} The parameter-matched control C already recovers 2.16 of the 2.57 perplexity points that separate Standard from Improved MTP. In other words, most of the main-head damage done by Standard MTP disappears once each auxiliary head normalises and re-projects its input instead of reading the raw trunk state. We had not expected this and report it as the most important caveat of the study. Control C, however, accepts 1.449 tokens per step, the same as Standard MTP (1.443). The acceptance gain of the Improved model ($+0.093$ over C) is therefore not a parameter effect.
+
+\textbf{Token conditioning drives acceptance.} Averaged over the chain setting, adding the embedding increases tokens/step by $+0.10$ and teacher-forced head-$+2$ accuracy by $+4.4$ points, and lowers test perplexity by 0.25. The chain changes acceptance by $-0.007$ on average (within noise) and lowers perplexity by 0.17. The two perplexity effects are almost additive, so the full Improved model has the best main-head quality of all variants (21.27, separated from every other variant by more than five standard deviations). Variant A, without the chain, is the best drafter by a small margin (1.564 vs 1.542, about one standard deviation).
+
+\textbf{Number of heads.} We also trained Standard and Improved MTP with $k=2$ (weights $[1,0.5]$, 3 seeds; Table~\ref{tab:k}). The Improved model's advantage holds at both depths. Two trends stand out. First, Standard MTP's perplexity cost grows with $k$ (22.43$\to$23.84), while the Improved model's is flat (21.25$\to$21.27). Second, the Improved model gains more tokens per step from the extra depths ($+0.189$ vs $+0.137$), because its deeper drafts condition on the earlier ones.
+
+\begin{table}[t]
+\centering
+\caption{Sensitivity to the number of heads $k$ (test split, 3 seeds).}
+\label{tab:k}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrr}
+\toprule
+$k$ & Model & Test PPL & Tok/step & Speedup\\
+\midrule
+\multirow{2}{*}{2} & Standard & 22.43$\pm$.02 & 1.306$\pm$.015 & 1.21$\times$\\
+ & Improved & 21.25$\pm$.03 & 1.353$\pm$.013 & 1.23$\times$\\
+\midrule
+\multirow{2}{*}{4} & Standard & 23.84$\pm$.03 & 1.443$\pm$.014 & 1.22$\times$\\
+ & Improved & 21.27$\pm$.02 & 1.542$\pm$.026 & 1.26$\times$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+\textbf{Gains from parameters versus the method.} The honest decomposition is: (i) relative to Standard MTP, a parameter-matched architecture already fixes most of the perplexity cost of the auxiliary heads; (ii) conditioning the auxiliary modules on the previous token is what increases draft acceptance, by 6--8\% relative, at constant parameters and within 2\% training time; (iii) the full causal chain adds a small but consistent perplexity improvement and no acceptance gain. If only drafting speed matters, the simpler variant A is sufficient; if the trunk quality matters too, the full model is the best trade-off we found.
+
+\textbf{Why does the chain not help drafting?} With the embedding present, depth $i$ already sees the exact token it must follow, and the causal block in each module attends over all previous positions of its own input sequence, so it has access to most of the information that the chain provides. The chain does provide gradient paths from later depths into earlier modules (unit-tested), which may explain the small perplexity effect. With only 150 training steps, deeper modules have little time to exploit the chained representation.
+
+\textbf{Limitations.} (1) \emph{Scale and budget}: one 135M model, one dataset and 150 optimiser steps; MTP effects are known to depend strongly on scale~\cite{gloeckle2024better}, and acceptance would likely improve with longer training. (2) \emph{Speedup measurement}: both decoders recompute the full sequence each step (no KV cache), at batch size 1 in FP32. Accepted tokens per step is hardware-independent; the wall-clock numbers are specific to this setup and a different serving stack changes the absolute speedups considerably (Section~\ref{sec:bonus}). Wall-clock is also noisy on a shared desktop GPU: in a short pilot run one model's greedy throughput dropped to less than half of the others for identical trunk code, which is why we pre-registered tokens per step as the primary metric and report speedup as a paired per-prompt ratio. (3) \emph{Greedy only}: we did not test sampling-based speculative decoding~\cite{leviathan2023fast}. (4) \emph{Teacher forcing}: modules are trained on ground-truth tokens but draft from their own predictions, a train/inference mismatch visible in the gap between teacher-forced accuracy and acceptance.
+
+\textbf{Unsuccessful attempts and deviations.} In Phase~1 we attributed Standard MTP's main-head degradation to gradient interference from the cold-started heads and expected sequential conditioning to address it together with the conditional-independence bottleneck. Control C shows that the perplexity part is mostly fixed by normalising and re-projecting the head input; conditioning addresses the bottleneck (acceptance) but only a small part of the perplexity cost. The proposal also planned a loss-weight sensitivity study; we replaced it with the factorial ablation, which better answers the parameters-versus-method question, and kept only the $k$ comparison. The Phase~1 training time was inflated by a single 853\,s stall on the original machine; Phase~2 times count optimiser steps only, and all models were rerun on one GPU. Finally, the codebase required pinning \texttt{transformers}$<$4.52, because later releases changed the decoder-layer interface used by the auxiliary blocks.
+
+\section{Bonus: Inference Optimization Beyond MTP}
+\label{sec:bonus}
+\textbf{Diagnosis.} All decoding numbers above recompute the whole sequence at every step. The obvious remedy is a key/value (KV) cache, and we implemented one (HF \texttt{DynamicCache}; for speculative decoding the cache is cropped back to the accepted prefix after each verification). It gave \emph{no} speedup (Table~\ref{tab:bonus}, $1.01\times$). Profiling explains why: one trunk forward takes 23.1\,ms for 1 token and 25.0\,ms for 128 tokens. At batch size 1, a 135M model is bound by Python dispatch and hundreds of small kernel launches per step, not by arithmetic, so avoiding recomputation saves almost nothing.
+
+\textbf{Method.} We therefore target launch overhead. We pre-allocate a \emph{static} KV cache (\texttt{StaticCache}), so that every single-token decode step has identical shapes and memory addresses, pass positions explicitly, and record one decode step as a CUDA graph. Each generated token then costs one graph replay instead of hundreds of launches. The prompt is prefilled eagerly, and the graph is captured once per model and reused across prompts. The causal mask is computed from the cache position, so stale cache slots are ignored. As a result, the same mechanism with a $k$-token graph also serves as the verifier for self-speculative decoding: rejected drafts are simply overwritten. Unit tests check that the incremental, cropped, graph-replayed and graph-verified decoders all produce exactly the greedy tokens.
+
+\begin{table}[t]
+\centering
+\caption{Bonus: decoding throughput (seed-42 checkpoints, FP32, batch 1, 32 prompts $\times$ 64 new tokens, mean of 2 timing repetitions). Speedup is relative to no-cache greedy decoding of the same model. Every method produced 100\% the same tokens as the baseline.}
+\label{tab:bonus}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrr}
+\toprule
+Method & Base & Standard & Improved\\
+\midrule
+Greedy, no cache (tok/s) & 40.8 & 40.5 & 39.7\\
+\quad + dynamic KV cache & $1.01\times$ & $1.02\times$ & $1.01\times$\\
+\quad + static KV cache + CUDA graph & $\mathbf{6.65\times}$ & $\mathbf{6.66\times}$ & $\mathbf{6.77\times}$\\
+Self-speculative, no cache & -- & $1.24\times$ & $1.24\times$\\
+\quad + dynamic KV cache & -- & $1.17\times$ & $1.18\times$\\
+\quad + CUDA-graph verifier & -- & $4.38\times$ & $4.10\times$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Results.} The static cache with CUDA-graph replay raises greedy throughput from about 40 to 270 tokens/s, a $6.7\times$ speedup, for all three models with bit-identical output. Unlike self-speculative decoding, it needs no training and no extra parameters. With 256 new tokens the speedup is $5.7$--$5.9\times$ for Base and Standard MTP, slightly lower because attention over the longer cache does more work per step. (The Improved model's eager baselines were disturbed by background load in that run, so we do not interpret its long-sequence numbers; the full table is in the repository.)
+
+\textbf{Interaction with MTP.} Stacking the two optimizations is \emph{slower} than CUDA-graph greedy decoding alone ($4.1$--$4.4\times$ vs $6.7\times$). Once launches are amortised, the drafting step becomes the bottleneck. It runs eagerly, because the auxiliary blocks re-read a hidden-state sequence that grows every round, so it cannot be captured in a fixed-shape graph. Each round therefore pays the eager overhead of the draft heads, which is larger than a graph replay of the whole 30-layer trunk. Speculative decoding only pays off when a verification step is much cheaper than $1.5$ sequential steps. Here that holds in eager mode but not once overhead is removed. Capturing the drafter as well, by giving each auxiliary block its own static KV cache, is the natural next step. It is also a reminder that the speculative speedups in Table~\ref{tab:main} depend on the serving stack.
+
+\section{Conclusion}
+Under one controlled budget, replacing the parallel heads of a $k=4$ MTP model with sequential causal MTP modules raises self-speculative acceptance from 1.443 to 1.542 tokens per verification step (a $1.26\times$ wall-clock speedup with output identical to greedy decoding) and lowers main-head test perplexity from 23.84 to 21.27, close to the 21.00 of a pure NTP model. A parameter-matched factorial ablation shows that the perplexity gain is mostly an architectural side effect of the extra input projection, while the acceptance gain comes from conditioning each module on the token it follows. As a non-MTP optimization, a static KV cache with CUDA-graph replay makes greedy decoding $6.7\times$ faster with identical output; on this launch-bound setup it outperforms self-speculative decoding. Future work should train longer, capture the draft modules in CUDA graphs so that both gains can be combined, and train the modules on their own drafts.
+
+\section*{AI-Assisted Development Disclosure}
+An AI coding assistant (Anthropic Claude) was used to write and refactor the Phase~2 code, unit tests, experiment scripts and drafts of this paper. All experiments were executed by the pipeline in the repository, and every number in this paper is read from the generated \texttt{results/final\_comparison.md}. The team reviewed the code, tests and text and is responsible for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
